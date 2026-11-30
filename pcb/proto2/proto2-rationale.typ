@@ -115,7 +115,7 @@
   (
     key: "ti",
     entry: [Rajan Arora. _I²C Bus Pullup Resistor Calculation_. Texas Instruments application note SLVA689A, February 2015, revised October 2026.],
-    used: [§2 Pullup Resistor Calculation, Equations 1, 5 and 6 and Table 2-1 Parametrics from I²C Specifications (p. 3). The note restates NXP UM10204, _I²C-bus Specification and User Manual_, Rev. 7.0, 2021, which we did not consult directly.],
+    used: [§2 Pullup Resistor Calculation, Equations 1, 5 and 6 and Table 2-1 Parametrics from I²C Specifications (p. 3). The note restates NXP UM10204, _I²C-bus Specification and User Manual_, Rev. 7.0, 2021, which I didn't consult directly.],
     url: "https://www.ti.com/lit/an/slva689/slva689.pdf",
   ),
   (
@@ -171,7 +171,7 @@
 
 Proto2 is a carrier board. You plug an ESP32-S3 devkit into it, and the board connects it to a particle sensor, a temperature and humidity sensor, a small screen and three buttons. Everything is through-hole and all copper is on the bottom, so you can solder it by hand and have it made almost anywhere.
 
-This document goes through the board one part at a time. For each part you'll find what it does, the number behind its value, and what would happen without it. Words in *bold* are defined in Keywords (§6). Numbers in brackets point to References (§7), with the table or section we relied on, like this: #rc("esp-ds", "Table 3-1").
+This document goes through the board one part at a time. For each part you'll find what it does, the number behind its value, and what would happen without it. Words in *bold* are defined in Keywords (§6). Numbers in brackets point to References (§7), with the table or section I relied on, like this: #rc("esp-ds", "Table 3-1").
 
 #figure(
   image("renders/proto2-top.png", width: 100%),
@@ -187,7 +187,7 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
   table.header[GPIO][On Proto2][Why it's safe],
   [4, 5], [I²C SCL, SDA at 400 kHz], [Plain GPIOs with no boot, USB, flash or PSRAM role.],
   [6, 7, 15], [Left, pair and right buttons], [6 and 7 are plain GPIOs. 15 can drive a 32 kHz crystal (XTAL_32K_P) #rc("esp-ds", "Table 2-8"), but the devkit brings it out to its header as an ordinary pin #rc("devkit", "Header Block").],
-  [17, 18], [UART1 RX, TX at 9600 baud], [These are ADC2 pins, and ADC2 can't measure while Wi-Fi is on #rc("esp-ds", "§4.2.2.1, note"). We use them as a UART, not an ADC, so Wi-Fi doesn't matter. Their default UART1 roles are the other way round (17 TX, 18 RX) #rc("esp-ds", "Table 2-9")\; the GPIO matrix swaps them at no cost.],
+  [17, 18], [UART1 RX, TX at 9600 baud], [These are ADC2 pins, and ADC2 can't measure while Wi-Fi is on #rc("esp-ds", "§4.2.2.1, note"). I use them as a UART, not an ADC, so Wi-Fi doesn't matter. Their default UART1 roles are the other way round (17 TX, 18 RX) #rc("esp-ds", "Table 2-9")\; the GPIO matrix swaps them at no cost.],
   [48, 38], [Status LED (on the devkit)], [The devkit's RGB LED is on 48 on v1.0 and on 38 on v1.1 #rc("devkit", "Hardware Revision Details"). The firmware drives both with the same signal. Proto2 leaves both free.],
   [0, 3, 45, 46], [Unused], [Strapping pins. Their defaults give a normal SPI boot and 3.3 V flash: GPIO0 has a weak pull-up, 45 and 46 weak pull-downs, and 3 floats #rc("esp-ds", "Tables 3-1, 3-3, 3-4"). Leaving them unconnected keeps those defaults.],
   [19, 20], [Unused on Proto2], [USB D− and D+, wired to the devkit's USB port #rc("esp-ds", "Table 2-8, §2.3.4").],
@@ -208,8 +208,8 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
 
 == PMS5003 particle sensor (J1)
 
-+ *Connector.* The sensor's own plug is a tiny 1.25 mm, 8-pin one. We use a 4-wire cable that brings out only what we need on 2.54 mm pins, in the order `TX RX VCC GND`, and J1 is a 1×4 socket for it. TX and RX are named from the sensor's side, so J1's TX goes to the ESP32-S3's RX (GPIO 17) and J1's RX to its TX (GPIO 18). The silkscreen names each pin.
-+ *No SET or RESET wire.* The cable leaves SET, RESET and the two NC pins unconnected. That's safe: SET high or floating means "run" #rc("pms", "Pin Definition"), and the sensor pulls SET and RESET up itself #rc("pms", "Circuit Attentions 2"). The firmware rests and wakes the sensor with UART commands instead (`0xe4` sleep or wake, `0xe1` active mode) #rc("pms", "Appendix II"). The one thing we give up is a hardware reset: there's no reset command, so a sensor that hangs needs a power cycle.
++ *Connector.* The sensor's own plug is a tiny 1.25 mm, 8-pin one. I use a 4-wire cable that brings out only what the board needs on 2.54 mm pins, in the order `TX RX VCC GND`, and J1 is a 1×4 socket for it. TX and RX are named from the sensor's side, so J1's TX goes to the ESP32-S3's RX (GPIO 17) and J1's RX to its TX (GPIO 18). The silkscreen names each pin.
++ *No SET or RESET wire.* The cable leaves SET, RESET and the two NC pins unconnected. That's safe: SET high or floating means "run" #rc("pms", "Pin Definition"), and the sensor pulls SET and RESET up itself #rc("pms", "Circuit Attentions 2"). The firmware rests and wakes the sensor with UART commands instead (`0xe4` sleep or wake, `0xe1` active mode) #rc("pms", "Appendix II"). The one thing I give up is a hardware reset: there's no reset command, so a sensor that hangs needs a power cycle.
 + *Room around the socket.* A dashed area of about 13 × 22 mm around J1 stays free of parts, so a small adapter board on the cable's end can lie flat on either side.
 + *5 V supply.* The sensor's fan needs 5 V: typically 5.0 V, at least 4.5 V and at most 5.5 V #rc("pms", "Technical Index"). It draws up to 100 mA while running and up to 200 µA asleep #rc("pms", "Technical Index"). Proto2 feeds it straight from the devkit's 5V pin on a 2.0 mm track.
 + *Data connects directly.* The fan needs 5 V, but the sensor's data pins use 3.3 V logic, so a 3.3 V microcontroller needs no level shifter #rc("pms", "Circuit Attentions 1"). Its output is below 0.8 V when low and above 2.7 V when high #rc("pms", "Technical Index"). The ESP32-S3 reads low below 0.25 × 3.3 V = 0.83 V and high above 0.75 × 3.3 V = 2.48 V #rc("esp-ds", "Table 5-4"), so both levels clear the thresholds. The link runs at 9600 baud with no parity and one stop bit #rc("pms", "Appendix I").
@@ -227,7 +227,7 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
 
 + *Pin order.* The 4-pin socket reads `GND VCC SCL SDA` from left to right. That's the order printed on the front of common 1.3 in modules, read face-up with the pins along the top, which is how the module lies on the board. Rev B had this row mirrored, which would have swapped 3.3 V and ground; rev C rotated the socket to fix it.
 + *Controller.* The SH1106 talks I²C at up to 400 kHz, at address 0x3C or 0x3D #rc("sh1106", "I²C-bus Interface; f" + sub[SCL]). Its logic runs from 1.65 V to 3.5 V #rc("sh1106", "Features"), and the module takes Proto2's 3.3 V.
-+ *Orientation.* The firmware sends A1h and C8h, which reverse the column and row scan from the power-on defaults A0h and C0h #rc("sh1106", "Commands 6 and 13"). We expect this to read upright with the pin header at the top; the first power-up check (§5) confirms it. If yours shows upside down, the firmware's display setup tells you which bytes to swap.
++ *Orientation.* The firmware sends A1h and C8h, which reverse the column and row scan from the power-on defaults A0h and C0h #rc("sh1106", "Commands 6 and 13"). I expect this to read upright with the pin header at the top; the first power-up check (§5) confirms it. If yours shows upside down, the firmware's display setup tells you which bytes to swap.
 + *Keep-out.* The module lies flat over a marked area. The socket holds it about 8.5 mm up, so the only parts under it are R1 and R2, lying flat about 2.5 mm tall.
 
 == SHT30 temperature and humidity sensor (J3)
@@ -236,7 +236,7 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
 + *Address.* It answers at 0x44 with ADDR low and 0x45 with ADDR high #rc("sht", "§3.4, Table 8"). The breakout sets ADDR, and the firmware accepts either.
 + *Its own decoupling.* Sensirion asks for a 100 nF capacitor as close to the sensor as possible #rc("sht", "§3.1"). That belongs on the breakout, right beside the chip; C3 and C4 on Proto2 don't replace it.
 + *Away from heat.* Heat from nearby parts makes the sensor read warm, so Sensirion recommends #kw("thermal")[thermal decoupling] from all heat sources #rc("sht-guide", "Heating"). J3 sits at the far end of the sensor row from the devkit, about 50 mm away.
-+ *Support pins.* Many breakouts have two more pins on the far edge, usually ADDR and ALERT. A 1×2 socket (J6) 10.16 mm from the main row, opposite SCL and SDA, only holds them steady; they aren't connected. We measured that spacing on a breadboard: the rows sit 4 holes apart. The datasheet says an unused ALERT must be left floating #rc("sht", "Table 7").
++ *Support pins.* Many breakouts have two more pins on the far edge, usually ADDR and ALERT. A 1×2 socket (J6) 10.16 mm from the main row, opposite SCL and SDA, only holds them steady; they aren't connected. I measured that spacing on a breadboard: the rows sit 4 holes apart. The datasheet says an unused ALERT must be left floating #rc("sht", "Table 7").
 
 == I²C pull-ups (R1, R2)
 
@@ -245,8 +245,8 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
   $ R_p (min) = (V_"CC" - V_"OL")/I_"OL" = (3.3 - 0.4) "V" / (3 "mA") approx 967 Omega $
 + *The highest value allowed.* In 400 kHz Fast-mode, the #kw("rise")[rise time] must stay under 300 ns #rc("ti", "Table 2-1, Eq. 6"):
   $ R_p (max) = t_r / (0.8473 times C_b) $
-  We estimate Proto2's #kw("cb")[bus capacitance] generously at 60 pF: about 21 cm of track (SCL 215 mm, SDA 203 mm) and three devices with their module wiring. That gives $R_p (max) approx 300 "ns" \/ (0.8473 times 60 "pF") approx 5.9 "k" Omega$, well within the 400 pF limit #rc("sht", "Table 21").
-+ *Footprint.* R1 and R2 stand on a 7.62 mm pitch under the OLED, right where the I²C tracks leave J2: each one's lower pad sits on its own track, and the 3.3 V track threads through their upper pads. A standard 1/4 W resistor fits with its legs bent closer to the body.
+  I estimate Proto2's #kw("cb")[bus capacitance] generously at 60 pF: about 21 cm of track (SCL 215 mm, SDA 203 mm) and three devices with their module wiring. That gives $R_p (max) approx 300 "ns" \/ (0.8473 times 60 "pF") approx 5.9 "k" Omega$, well within the 400 pF limit #rc("sht", "Table 21").
++ *Footprint.* R1 and R2 lie flat on a 7.62 mm pitch under the OLED, right where the I²C tracks leave J2: each one's lower pad sits on its own track, and the 3.3 V track threads through their upper pads. A standard 1/4 W resistor fits with its legs bent closer to the body.
 + *Why 4.7 kΩ.* It sits between those bounds, with a rise time of about $0.8473 times 4.7 "k" Omega times 60 "pF" approx 240 "ns"$ #rc("ti", "Eq. 5"). Most OLED and SHT30 breakouts carry their own pull-ups, which end up in parallel with R1 and R2. Two 10 kΩ breakout pull-ups bring the total to about 2.4 kΩ; even the worst case of two more 4.7 kΩ resistors gives 1.57 kΩ, still above 967 Ω. If you add a third I²C module, check that the combined value stays above that floor.
 
 == 3.3 V capacitors (C3, C4)
@@ -258,7 +258,7 @@ The ESP32-S3's #kw("matrix")[GPIO matrix] lets a UART, I²C or RMT peripheral us
 
 + *#kw("active-low")[Active-low] with no resistors.* Each button connects its GPIO to ground. The firmware turns on the chip's internal pull-up, typically 45 kΩ #rc("esp-ds", "Table 5-4"), so a pressed button draws only 3.3 V / 45 kΩ ≈ 73 µA.
 + *Clean levels.* A pressed button holds the pin at 0 V, well below the 0.83 V low threshold #rc("esp-ds", "Table 5-4").
-+ *Debouncing in firmware.* The contacts bounce for a few milliseconds. The firmware ignores a new event within 150 ms of the last one, and holding the pair button, or left and right together, for 3 s starts pairing.
++ *Debouncing in firmware.* The contacts bounce for a few milliseconds. The firmware ignores a new event within 150 ms of the last one, and holding the pair button for 3 s starts pairing.
 + *Four legs, two contacts.* Each 6 × 6 mm switch has two pairs of legs joined inside. Proto2 solders all four for strength.
 
 = The board and its routing
