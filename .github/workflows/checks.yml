@@ -24,6 +24,12 @@ jobs:
           if ! command -v make || ! command -v python3; then
             apt-get update && apt-get install -y --no-install-recommends make python3
           fi
+      - name: Point KiCad at its stock libraries
+        # A fresh config has no global library tables, so every stock symbol
+        # and footprint would be flagged as missing
+        run: |
+          mkdir -p "$HOME/.config/kicad/10.0"
+          cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - uses: actions/checkout@v4
       - name: Check the scripts
         run: make lint:check
