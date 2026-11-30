@@ -17,3 +17,6 @@ checks/
 
 # KiCad local history
 .history/
+
+# Release downloads (scripts/release.sh)
+dist/

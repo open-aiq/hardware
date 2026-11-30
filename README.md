@@ -10,7 +10,7 @@ Firmware lives in [open-aiq/device](https://github.com/open-aiq/device); its
 | --- | --- |
 | `pcb/proto2/` | Prototype 2: carrier PCB for the ESP32-S3 devkit with sensor connectors |
 | `lib/` | Our own symbols and footprints, shared by every board |
-| `scripts/` | `export.sh`, which builds a board's outputs from the command line |
+| `scripts/` | `export.sh`, which builds a board's outputs from the command line, and `release.sh`, which gathers a release's downloads |
 
 Each PCB folder holds the KiCad project, the schematic and assembly PDFs, and
 the fabrication outputs (Gerbers and BOM) under `fab/`. Its README
@@ -46,6 +46,17 @@ as you would any other design.
 
 Please commit your KiCad edits and the regenerated outputs together, so the PDFs
 and fab files always match the design.
+
+## Releases
+
+A release carries only what you need to order and build a board: the zipped
+Gerbers and the printable PDF, plus `SHA256SUMS`. The BOM and placement files
+stay in the repo under `fab/`.
+
+`scripts/release.sh pcb/<board> <version>` runs the export, then copies those
+files into `dist/<version>/` with the version in their names and prints the
+`gh release upload` command. Set `SKIP_EXPORT=1` to reuse the outputs you
+already have.
 
 ## Roadmap
 
