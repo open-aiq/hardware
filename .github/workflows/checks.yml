@@ -1,0 +1,38 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ERC and DRC
+    runs-on: ubuntu-latest
+    container:
+      image: kicad/kicad:10.0.8
+      # The image runs as the kicad user, which can't write to the checkout
+      options: --user root
+    env:
+      HOME: /root
+    steps:
+      - name: Install make and Python
+        run: |
+          if ! command -v make || ! command -v python3; then
+            apt-get update && apt-get install -y --no-install-recommends make python3
+          fi
+      - uses: actions/checkout@v4
+      - name: Check the scripts
+        run: make lint:check
+      - name: Run ERC and DRC on every board
+        run: make checks
+      - name: Keep the reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: checks
+          path: pcb/*/checks/
+          if-no-files-found: ignore

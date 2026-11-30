@@ -10,7 +10,7 @@ Firmware lives in [open-aiq/device](https://github.com/open-aiq/device); its
 | --- | --- |
 | `pcb/proto2/` | Prototype 2: carrier PCB for the ESP32-S3 devkit with sensor connectors |
 | `lib/` | My own symbols and footprints, shared by every board |
-| `scripts/` | `export.sh`, which builds a board's outputs from the command line, and `release.sh`, which gathers a release's downloads |
+| `scripts/` | `export.sh`, which builds a board's outputs from the command line, `checks.sh`, which runs ERC and DRC, and `release.sh`, which gathers a release's downloads |
 
 Each PCB folder holds the KiCad project, one printable PDF (schematic, copper,
 drill map, assembly guide, BOM and renders), a design rationale PDF, and the
@@ -39,12 +39,18 @@ as you would any other design.
   schematic PDF, the copper PDFs, Gerbers, drill files, the BOM and the
   placement file.
 - **The command line runs the same jobset.** From the repo root,
-  `scripts/export.sh pcb/<board>` runs it with `kicad-cli`, then adds what KiCad
-  doesn't make on its own: a zipped Gerber set, a JLCPCB-format placement file,
-  JLCPCB and PCBWay BOMs, 3D renders and a printable PDF. That PDF has the
-  schematic, the copper, a drill map, the board's hand assembly guide (if it
-  has one), the BOM and placement tables, and the three renders. Merging it needs
-  `qpdf` or Python's `pypdf`, and the script checks for one before it starts.
+  `make export BOARD=<board>` (or `scripts/export.sh pcb/<board>`) runs it with
+  `kicad-cli`, then adds what KiCad doesn't make on its own: a zipped Gerber
+  set, a JLCPCB-format placement file, JLCPCB and PCBWay BOMs, 3D renders, the
+  design rationale PDF and a printable PDF. That PDF has the schematic, the
+  copper, a drill map, the board's hand assembly guide (if it has one), the BOM
+  and placement tables, and the three renders. It needs `typst`, `zip`,
+  `python3`, and `qpdf` or Python's `pypdf`, and it checks for them before it
+  starts. If ERC or DRC finds anything, even a warning, it stops and points you
+  to the reports in `checks/`. A failed run puts the previous outputs back, so
+  you never end up with half a set.
+- **`make checks` runs ERC and DRC on their own**, on every board, and CI runs
+  it on each push and pull request. `make help` lists the rest.
 
 Please commit your KiCad edits and the regenerated outputs together, so the PDFs
 and fab files always match the design.
@@ -55,10 +61,13 @@ A release carries only what you need to order and build a board: the zipped
 Gerbers and the printable PDF, plus `SHA256SUMS`. The BOM and placement files
 stay in the repo under `fab/`.
 
-`scripts/release.sh pcb/<board> <version>` runs the export, then copies those
-files into `dist/<version>/` with the version in their names and prints the
-`gh release upload` command. Set `SKIP_EXPORT=1` to reuse the outputs you
-already have.
+`make release BOARD=<board> VERSION=<version>` (or `scripts/release.sh
+pcb/<board> <version>`) checks that the board, `lib/` and `scripts/` have no
+uncommitted changes, runs the export, then copies those files into
+`dist/<board>-<version>/`, named with the board's revision and the version
+(like `proto2-revI-v0.4.9.pdf`). It prints the `gh` command that uploads them,
+or creates the release if it doesn't exist yet. Set `SKIP_EXPORT=1` to use the
+outputs already committed. Tags cover the whole repo, like `v0.4.9`.
 
 ## Roadmap
 
