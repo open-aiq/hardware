@@ -2,7 +2,8 @@
 # Regenerate a board's outputs from the command line. It runs the same KiCad jobset
 # (<board>.kicad_jobset) that you can run from KiCad's GUI, then adds what KiCad
 # can't make on its own: a zipped Gerber set, a JLCPCB-format placement file,
-# JLCPCB and PCBWay BOMs, 3D renders, one printable PDF and the design rationale.
+# JLCPCB and PCBWay BOMs, 3D renders, schematic and copper SVGs (for the docs
+# site), one printable PDF and the design rationale.
 #
 # The jobset checks ERC and DRC first, writing its reports to <board>/checks/,
 # and this script stops if either finds anything, warnings included.
@@ -27,6 +28,13 @@ dir="${dir%/}"
 name="$(basename "$dir")"
 cli="${KICAD_CLI:-kicad-cli}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
+
+# On macOS, give KiCad's bundled fontconfig a config it can read, so
+# kicad-cli doesn't flood the output with Homebrew's fontconfig warnings
+# (see scripts/fonts.conf). A FONTCONFIG_FILE you set yourself wins.
+if [ "$(uname -s)" = Darwin ]; then
+  export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$root/scripts/fonts.conf}"
+fi
 
 if [ ! -f "$dir/$name.kicad_pro" ]; then
   echo "error: $dir/$name.kicad_pro not found" >&2
@@ -124,6 +132,20 @@ render() { "$cli" pcb render --quality high --floor --background opaque -w 1800 
 render --perspective --rotate '-40,0,25' --zoom "$zoom" -o "renders/$name-iso.png"
 render --zoom "$zoom" -o "renders/$name-top.png"
 render --side bottom --zoom "$zoom" -o "renders/$name-bottom.png"
+
+# Flat diagrams for the docs site: the schematic (one SVG per sheet, merged
+# into one only when there's a single sheet) and the copper with silkscreen
+# and outline, cropped to the board.
+"$cli" sch export svg --exclude-drawing-sheet -o "$work/sch" "$name.kicad_sch" >/dev/null
+sheets=("$work"/sch/*.svg)
+if [ "${#sheets[@]}" -ne 1 ]; then
+  echo "error: the schematic has ${#sheets[@]} sheets; the docs expect one" >&2
+  exit 1
+fi
+mv "${sheets[0]}" "renders/$name-schematic.svg"
+"$cli" pcb export svg --mode-single --layers "B.Cu,F.Silkscreen,Edge.Cuts" \
+  --page-size-mode 2 --exclude-drawing-sheet \
+  -o "renders/$name-copper.svg" "$name.kicad_pcb" >/dev/null
 
 # The 3D renders as A4 pages, laid out by typst (scripts/renders.typ)
 typst compile --root "$root" --input "dir=$rel" --input "name=$name" \
