@@ -29,6 +29,13 @@ name="$(basename "$dir")"
 cli="${KICAD_CLI:-kicad-cli}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
 
+# On macOS, give KiCad's bundled fontconfig a config it can read, so
+# kicad-cli doesn't flood the output with Homebrew's fontconfig warnings
+# (see scripts/fonts.conf). A FONTCONFIG_FILE you set yourself wins.
+if [ "$(uname -s)" = Darwin ]; then
+  export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$root/scripts/fonts.conf}"
+fi
+
 if [ ! -f "$dir/$name.kicad_pro" ]; then
   echo "error: $dir/$name.kicad_pro not found" >&2
   exit 1
