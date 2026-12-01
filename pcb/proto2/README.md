@@ -1,6 +1,6 @@
 # Proto2: devkit carrier
 
-Proto2 is the board we use to get Open AIQ off the breadboard. The OLED sits
+Proto2 is the board I use to get Open AIQ off the breadboard. The OLED sits
 top-left with three buttons under it, the sensors take the middle, and your
 ESP32-S3 devkit plugs into two sockets on the right with its antenna past the
 top edge. It's single-sided (all copper on the bottom) and everything is
@@ -28,12 +28,13 @@ it at home, and you can solder it by hand.
 The pins match [`src/board.rs`](https://github.com/open-aiq/device/blob/main/src/board.rs)
 in open-aiq/device. Rev B moved several pins so every trace fits on one side of
 the board, so flash firmware with the matching `board.rs` before you plug a
-devkit in. Older breadboard builds used the previous map (SDA 8, SCL 9, buttons
-4 and 5), which you'll find in the firmware README. A few pins are worth knowing
-about:
+devkit in. Older breadboard builds used the previous map (SDA 8, SCL 9, sensor
+TX 18 and RX 17, buttons 4 and 5), which you'll find in the firmware README. A
+few pins are worth knowing about:
 
 - **SW3 Pair (GPIO 7)** starts BLE pairing with the phone app when you hold it
-  for 3 s. Holding left and right together does the same.
+  for 3 s. Without the button, typing `BTN:PAIR` on the serial console does
+  the same.
 - **The PMS5003 sleeps and wakes by UART command.** The 4-wire cable leaves
   SET and RESET unconnected, which the sensor's manual says is fine: it pulls
   them up itself, so it runs. The firmware sends the manual's sleep and wake
@@ -65,14 +66,15 @@ pin choice, with references to the datasheets.
   (which move up about 1 mm too), keeping a 1.0 mm gap between them, so the
   bottom edge follows. The mounting holes move with the corners, and the
   bottom scene shrinks to fit the free space under J1.
-  It's made one way now: single-sided with unplated holes (the plated,
-  2-layer set is gone). C1–C4 move down into the middle of the space between
-  the devkit sockets and lie flat, legs side by side, so they rest on the
+  It's made one way now: single-sided with unplated holes (rev H was ordered
+  as a 2-layer board with plated holes). C1–C4 move down into the middle of
+  the space between the devkit sockets and lie flat, legs side by side, so they rest on the
   board instead of standing under the devkit. The `Open AIR IQ` lettering
   leaves the bottom copper to make room, and the bottom silkscreen gains a QR
   code to [docs.air-iq.net/proto2](https://docs.air-iq.net/proto2/), with a
   note inviting you to help build it.
-  Flash firmware that uses the commands before you plug the sensor in.
+  Flash firmware v0.4.4 or later, which uses those commands, before you plug
+  the sensor in.
 - **Rev H** is about home etching and reading the board.
   The schematic now joins every part with real wires; only ground, 3.3 V and
   5 V use power symbols. Signal tracks widen from 1.0 to 1.2 mm and the 5 V
@@ -91,9 +93,9 @@ pin choice, with references to the datasheets.
   round (its pins now read `SDA SCL GND VIN`). The board grows to 147 × 75.5 mm to
   make room, and the bottom copper under the devkit says `Open AIR IQ`. The
   silkscreen is bold and uppercase with rounded double-line boxes, and the
-  devkit's pin names are printed inside its sockets. We also gave it a friendlier
+  devkit's pin names are printed inside its sockets. I also gave it a friendlier
   face: the OLED box smiles and says hello, and the bottom has a little scene
-  with our monitor waving from the hills and a thank-you note. The pin map
+  with the monitor waving from the hills and a thank-you note. The pin map
   matches rev G.
 - **Rev G** widens the gap around the ground fill from 0.8 to
   0.9 mm, so there's more room between ground and every other track. To keep
@@ -139,16 +141,13 @@ pin choice, with references to the datasheets.
   `IN-OUT` solder jumper next to the 5V pin. Until you bridge it, USB power
   doesn't reach that pin, and the PMS5003 stays dark. Once it's bridged, don't
   feed 5 V into the pin while USB is plugged in.
-- **C1–C4 sit under the devkit.** There's about 1 cm between the board and
-  the devkit, so pick capacitors no taller than 8 mm (see [Parts](#parts)),
-  and plug the devkit in once to check it seats fully before you solder them.
 - **The OLED lies flat over its box.** It plugs into J2 face-up and
   rests over that area, so the only parts under it are R1 and R2, lying flat.
   Solder those before you fit the screen. If your module sits lower than the
   socket's usual 8.5 mm, check they clear it.
 - **Check your SHT30 against the socket.** The 2-pin row sits 10.16 mm
   (4 breadboard holes) from the 4-pin row, opposite SCL and SDA, as measured on
-  our breakout. If yours differs, the 4-pin row still works, and you can leave
+  my breakout. If yours differs, the 4-pin row still works, and you can leave
   the 1×2 socket out.
 - **The PMS5003 plugs in through its 4-wire cable.** Its 2.54 mm end goes
   into J1, reading `TX RX VCC GND` from left to right like the silkscreen. If
@@ -164,9 +163,10 @@ pin choice, with references to the datasheets.
   anything.
 - **The capacitors lie flat.** C1–C4 sit between the devkit sockets with
   their legs side by side. Push the legs through, then fold the body down
-  over the outline beside its pads, so the devkit clears it. On C1 and C3 the
-  long leg goes in the square pad by the `+`, and the can's stripe sits over
-  the striped side of the outline.
+  over the outline beside its pads, so the devkit clears it. Plug the devkit
+  in once to check it seats fully. On C1 and C3 the long leg goes in the
+  square pad by the `+`, and the can's stripe sits over the striped side of
+  the outline.
 - **The QR code on the bottom** opens
   [docs.air-iq.net/proto2](https://docs.air-iq.net/proto2/), with what the
   board does, its revisions and how to help. It's silkscreen, so a board you
@@ -223,7 +223,7 @@ module aren't on the list: you buy them separately and plug them in.
 
 [`fab/proto2-gerbers.zip`](fab/proto2-gerbers.zip) holds the Gerbers and the
 drill file: bottom copper, bottom solder mask, top and bottom silkscreen, the
-outline, and every hole in one unplated drill file. Upload it to a local shop,
+outline, and every hole in one drill file. Upload it to a local shop,
 JLCPCB or PCBWay as it is, and order it as a 1-layer board. If you're etching
 or milling it yourself, the bottom copper page in `proto2.pdf` and the drill
 file are all you need; you'll go without the silkscreen and the QR code.
@@ -232,7 +232,12 @@ Unplated pads are held only by their glue to the board, so they lift more
 easily than plated ones. Heat each joint briefly, and try not to resolder a
 pad more than you need to.
 
-We haven't placed an order yet, so treat these settings as our first guess:
+**Pick 1 layer and unplated holes by hand when you order.** The drill file
+still tags the component holes as plated, and the Gerber job file says
+2 layers, so a shop that reads the files may suggest a plated 2-layer board.
+I'll fix the files in a later revision.
+
+I haven't placed an order yet, so treat these settings as my first guess:
 
 | Setting | Value |
 | --- | --- |
@@ -240,7 +245,7 @@ We haven't placed an order yet, so treat these settings as our first guess:
 | Layers | 1 (bottom copper only), holes unplated |
 | Thickness | 1.6 mm |
 | Min track / clearance | 1.2 / 0.4 mm (power 1.5 mm, the 5 V feed 2.0 mm), with 0.9 mm around the ground fill, which is never narrower than 1 mm |
-| Min hole | 0.8 mm (resistor and capacitor leads), plus four 2.2 mm holes for the PMS5003 screws; no vias |
+| Min hole | 0.8 mm (resistor and capacitor leads), plus four 2.2 mm holes for the PMS5003 screws and four 3.2 mm M3 mounting holes; no vias |
 | Surface finish | HASL is fine |
 
 Every part is through-hole, so you can solder it yourself; the hand assembly
@@ -249,14 +254,14 @@ LCSC and manufacturer part numbers:
 [`fab/proto2-jlc-bom.csv`](fab/proto2-jlc-bom.csv) (by LCSC number) and
 [`fab/proto2-pcbway-bom.csv`](fab/proto2-pcbway-bom.csv) (by manufacturer part
 number). [`fab/proto2-jlc-cpl.csv`](fab/proto2-jlc-cpl.csv) is the placement
-file, if a board house offers through-hole assembly on a 1-layer board; we
+file, if a board house offers through-hole assembly on a 1-layer board; I
 haven't tried that, so check with them first. If a part runs out, pick
 another with the same size, pitch and height.
 
 ## Editing
 
 Open `proto2.kicad_pro` in KiCad 10. The repo's [Working in KiCad](../../README.md#working-in-kicad)
-guide covers libraries, rules and outputs. These are ours, in [`lib/`](../../lib):
+guide covers libraries, rules and outputs. These are mine, in [`lib/`](../../lib):
 
 - the devkit, SHT30 and PMS5003 cable socket footprints, and the PMS5003
   mounting holes (a board-only footprint with a copper keep-out for each
@@ -271,7 +276,7 @@ guide covers libraries, rules and outputs. These are ours, in [`lib/`](../../lib
   and disc ones, with the body drawn beside the pads and the 3D model laid flat
 - the arrow and phone-with-Bluetooth icons under the buttons, which are
   board-only footprints you can move
-- the sensor symbols
+- the devkit, sensor and OLED symbols
 
 To refresh the outputs, run `proto2.kicad_jobset` in KiCad, or this from the repo
 root:

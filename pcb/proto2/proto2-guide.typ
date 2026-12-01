@@ -22,7 +22,7 @@
 #align(center, image("renders/proto2-top.png", height: 75mm))
 
 Every part goes in from the top and is soldered underneath, where the tracks
-are. We solder the lowest parts first, so the board rests flat on them
+are. Solder the lowest parts first, so the board rests flat on them
 when you turn it over. The silkscreen names every part, and the BOM and
 placement pages that follow list where each one sits.
 
