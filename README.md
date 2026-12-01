@@ -41,7 +41,8 @@ as you would any other design.
 - **The command line runs the same jobset.** From the repo root,
   `make export BOARD=<board>` (or `scripts/export.sh pcb/<board>`) runs it with
   `kicad-cli`, then adds what KiCad doesn't make on its own: a zipped Gerber
-  set, a JLCPCB-format placement file, JLCPCB and PCBWay BOMs, 3D renders, the
+  set, a JLCPCB-format placement file, JLCPCB and PCBWay BOMs, 3D renders,
+  schematic and copper SVGs for the docs site, the
   design rationale PDF and a printable PDF. That PDF has the schematic, the
   copper, a drill map, the board's hand assembly guide (if it has one), the BOM
   and placement tables, and the three renders. It needs `typst`, `zip`,
@@ -77,7 +78,7 @@ Everything is built on your Mac:
 2. **A release branch.** A temporary worktree at that commit, on
    `release/vX.Y.Z`, with `deploy` merged in so the PR merges cleanly. Your
    checkout and its uncommitted work aren't touched.
-3. **Build.** Each board's committed Gerber zip and PDF are copied out, named with its revision and the version (like `proto2-revI-v0.4.9.pdf`). Run `make export BOARD=<board>` and merge the outputs to `main` first. Nothing is version-stamped, so the release commit is empty.
+3. **Build.** Each board's committed Gerber zip, PDF, schematic and copper SVGs and 3D renders are copied out (the docs site's hardware page shows the images), named with its revision and the version (like `proto2-revI-v0.4.9.pdf`). Run `make export BOARD=<board>` and merge the outputs to `main` first. Nothing is version-stamped, so the release commit is empty.
 4. **Tag and draft.** One commit, `Release vX.Y.Z: <info>`, and an annotated
    tag. Branch and tag are pushed together, and a draft GitHub release gets
    the files plus `SHA256SUMS`.
