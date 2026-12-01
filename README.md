@@ -57,17 +57,53 @@ and fab files always match the design.
 
 ## Releases
 
-A release carries only what you need to order and build a board: the zipped
-Gerbers and the printable PDF, plus `SHA256SUMS`. The BOM and placement files
-stay in the repo under `fab/`.
+`main` only takes PRs, and nothing on it ships by itself. A release is a
+branch: `make release` cuts `release/vX.Y.Z`, and merging its PR into `deploy`
+ships it.
 
-`make release BOARD=<board> VERSION=<version>` (or `scripts/release.sh
-pcb/<board> <version>`) checks that the board, `lib/` and `scripts/` have no
-uncommitted changes, runs the export, then copies those files into
-`dist/<board>-<version>/`, named with the board's revision and the version
-(like `proto2-revI-v0.4.9.pdf`). It prints the `gh` command that uploads them,
-or creates the release if it doesn't exist yet. Set `SKIP_EXPORT=1` to use the
-outputs already committed. Tags cover the whole repo, like `v0.4.9`.
+```sh
+make release version=patch info="Proto2 rev J"
+make release version=0.4.7 info="Proto2 rev J" commit=abc1234   # an older commit on main
+```
+
+Everything is built on your Mac:
+
+1. **Checks.** You're on `main`, the commit is on `origin/main` and holds
+   everything already on `deploy`, the version is new and higher, and its
+   major.minor is in the docs
+   [version registry](https://docs.air-iq.net/versions.json). A new major or
+   minor has to be registered there first. `info` is the 1-3 word label on the
+   releases page.
+2. **A release branch.** A temporary worktree at that commit, on
+   `release/vX.Y.Z`, with `deploy` merged in so the PR merges cleanly. Your
+   checkout and its uncommitted work aren't touched.
+3. **Build.** Each board's committed Gerber zip and PDF are copied out, named with its revision and the version (like `proto2-revI-v0.4.9.pdf`). Run `make export BOARD=<board>` and merge the outputs to `main` first. Nothing is version-stamped, so the release commit is empty.
+4. **Tag and draft.** One commit, `Release vX.Y.Z: <info>`, and an annotated
+   tag. Branch and tag are pushed together, and a draft GitHub release gets
+   the files plus `SHA256SUMS`.
+
+Actions then opens the PR into `deploy`, and its `release-guard` check makes
+sure it's a clean release. Merge it with **Create a merge commit**: that
+publishes the release, which is the delivery for the boards, and tells the docs site, which lists the release
+with its label. To drop a release, close the PR instead; the tag stays, so the
+next release takes a higher version.
+
+Every stage runs through make, so Actions and your Mac run the same
+thing. `make ci` is what every PR into `main` has to pass
+(`make ci:<step>` runs one step), and `make release` runs it too. After
+the tag, Actions runs the `make cd:*` targets from
+[`scripts/cd.mk`](scripts/cd.mk); `make help` lists them.
+
+Once a release ships, Actions merges `deploy` back into `main`
+(`make cd:backmerge`), so `main` has the release commit and the next
+release merges cleanly. Its message carries `[skip ci]`, so CI doesn't run
+again on code it already checked.
+
+`DRY_RUN=1 make release ...` runs every step up to the tag, then throws it
+away. [`scripts/release.sh`](scripts/release.sh) is the same in every Open AIQ
+repository; this one's settings and build steps are in
+[`scripts/release.config.sh`](scripts/release.config.sh). It needs an
+authenticated [`gh`](https://cli.github.com) CLI.
 
 ## Roadmap
 

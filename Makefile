@@ -2,10 +2,9 @@
 # on all of them when it's unset.
 BOARDS  := $(patsubst %/,%,$(sort $(dir $(wildcard pcb/*/*.kicad_pro))))
 BOARD   ?=
-VERSION ?=
 TARGETS := $(if $(BOARD),pcb/$(BOARD),$(BOARDS))
 
-.PHONY: help export release checks lint\:check verify
+.PHONY: help export release checks lint\:check verify ci ci\:lint ci\:checks
 
 ## help: Show available commands
 help:
@@ -20,10 +19,10 @@ export:
 	@test -n "$(BOARD)" || { echo "usage: make export BOARD=<board>"; exit 1; }
 	scripts/export.sh pcb/$(BOARD)
 
-## release: Gather a board's release downloads into dist/ — make release BOARD=proto2 VERSION=v0.4.9
+## release: Cut release/vX.Y.Z, tag and draft the GitHub release; its PR into deploy ships it — make release version=<major|minor|patch|x.y.z> info="<1-3 words>" [commit=<sha>]
 release:
-	@test -n "$(BOARD)" -a -n "$(VERSION)" || { echo "usage: make release BOARD=<board> VERSION=<version>"; exit 1; }
-	scripts/release.sh pcb/$(BOARD) $(VERSION)
+	@RELEASE_VERSION="$(version)" RELEASE_INFO="$(info)" RELEASE_COMMIT="$(commit)" \
+		bash scripts/release.sh
 
 ## checks: Run ERC and DRC (warnings count too) on every board, or on BOARD
 checks:
@@ -37,3 +36,17 @@ lint\:check:
 
 ## verify: Run lint:check, then checks
 verify: lint\:check checks
+
+## ci: Run every CI step, as PRs into main and make release do: ci:lint, ci:checks
+ci:
+	@$(MAKE) --no-print-directory ci:lint
+	@$(MAKE) --no-print-directory ci:checks
+
+## ci:lint: CI step: check the scripts' syntax
+ci\:lint:
+	@$(MAKE) --no-print-directory lint:check
+
+## ci:checks: CI step: run ERC and DRC on every board
+ci\:checks: checks
+
+include scripts/cd.mk
