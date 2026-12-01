@@ -285,16 +285,13 @@ root:
 scripts/export.sh pcb/proto2
 ```
 
-Both stop if ERC or DRC finds a problem. The home-etching rules (1.2 mm
-signals, 1.5 mm power, no ground neck under 1 mm) live in
-[`proto2.kicad_dru`](proto2.kicad_dru), next to the board.
+Both stop if ERC or DRC finds a problem; the reports land in `checks/`. The
+home-etching rules (1.2 mm signals, 1.5 mm power, no ground neck under 1 mm)
+live in [`proto2.kicad_dru`](proto2.kicad_dru), next to the board.
 
 The hand assembly guide is `proto2-guide.typ`; `scripts/export.sh` builds it
 into the PDF, so update it if you change a part.
 
 The design rationale is written in [Typst](https://typst.app). If you change a
-part, update `proto2-rationale.typ` too, then rebuild the PDF from this folder:
-
-```sh
-typst compile proto2-rationale.typ
-```
+part, update `proto2-rationale.typ` too; `scripts/export.sh` rebuilds
+`proto2-rationale.pdf` with the board's revision.

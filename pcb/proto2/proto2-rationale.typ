@@ -1,6 +1,10 @@
-// Proto2 rev I: design rationale.
-// Build from this folder with:  typst compile proto2-rationale.typ
+// Proto2: design rationale.
+// scripts/export.sh builds it into proto2-rationale.pdf with the input rev
+// (the board's revision, read from proto2.kicad_pcb). On its own, run
+// `typst compile --input rev=I proto2-rationale.typ` from this folder.
 // Fonts are Typst's bundled ones, so it builds the same anywhere.
+#let rev = sys.inputs.at("rev", default: "I")
+#let name = "Proto2 rev " + rev
 
 // ---------------------------------------------------------------- style
 #let ink = rgb("#3b2716")
@@ -10,7 +14,7 @@
 #let wood = rgb("#c9a77c")
 
 #set document(
-  title: "Proto2 rev I: design rationale",
+  title: name + ": design rationale",
   author: "Open AIQ",
   keywords: ("Open AIQ", "Proto2", "ESP32-S3", "PMS5003", "SHT30", "SH1106"),
 )
@@ -20,7 +24,7 @@
   numbering: "1",
   footer: context [
     #set text(size: 8pt, fill: sage)
-    Open AIQ · Proto2 rev I · Design rationale
+    Open AIQ · #name · Design rationale
     #h(1fr)
     #counter(page).display("1 / 1", both: true)
   ],
@@ -159,7 +163,7 @@
   #set par(justify: false)
   #text(size: 9pt, fill: sage, tracking: 0.08em)[OPEN AIQ · HARDWARE]
   #v(0.15em)
-  #text(size: 24pt, weight: "bold", fill: ink)[Proto2 rev I: design rationale]
+  #text(size: 24pt, weight: "bold", fill: ink)[#name: design rationale]
   #v(0.1em)
   #text(size: 12pt, fill: accent)[Why each part and pin is on the carrier board, and why it works]
   #v(0.4em)
@@ -175,7 +179,7 @@ This document goes through the board one part at a time. For each part you'll fi
 
 #figure(
   image("renders/proto2-top.png", width: 100%),
-  caption: [Proto2 rev I from the top. The devkit plugs into the two long sockets on the right, with its antenna past the top edge.],
+  caption: [#name from the top. The devkit plugs into the two long sockets on the right, with its antenna past the top edge.],
 )
 
 = Pin choices
