@@ -1,3 +1,5 @@
+# Checks every PR with `make ci`, step by step (ci:lint, ci:checks); `make
+# release` runs the same before it builds.
 name: Checks
 
 on:
@@ -12,6 +14,9 @@ jobs:
   checks:
     name: ERC and DRC
     runs-on: ubuntu-latest
+    # A PR from deploy is the back-merge after a release; that code was
+    # already checked, so skip it.
+    if: github.head_ref != 'deploy'
     container:
       image: kicad/kicad:10.0.8
       # The image runs as the kicad user, which can't write to the checkout
@@ -32,9 +37,9 @@ jobs:
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - uses: actions/checkout@v4
       - name: Check the scripts
-        run: make lint:check
+        run: make ci:lint
       - name: Run ERC and DRC on every board
-        run: make checks
+        run: make ci:checks
       - name: Keep the reports
         if: always()
         uses: actions/upload-artifact@v4
