@@ -11,6 +11,14 @@ dir="${dir%/}"
 name="$(basename "$dir")"
 cli="${KICAD_CLI:-kicad-cli}"
 
+# On macOS, give KiCad's bundled fontconfig a config it can read, so
+# kicad-cli doesn't flood the output with Homebrew's fontconfig warnings
+# (see scripts/fonts.conf). A FONTCONFIG_FILE you set yourself wins.
+if [ "$(uname -s)" = Darwin ]; then
+  root="$(cd "$(dirname "$0")/.." && pwd)"
+  export FONTCONFIG_FILE="${FONTCONFIG_FILE:-$root/scripts/fonts.conf}"
+fi
+
 if ! command -v "$cli" >/dev/null 2>&1; then
   echo "error: $cli not found; install KiCad 10, or set KICAD_CLI to its kicad-cli" >&2
   exit 1
