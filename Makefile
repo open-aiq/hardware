@@ -15,7 +15,7 @@ VENV          := .venv
 PYTHON_VERSION := $(shell python3 -c 'import platform; print(platform.python_version())' 2>/dev/null)
 VENV_STAMP    := $(VENV)/.installed-$(PYTHON_VERSION)
 
-.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks
+.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks ci\:readme
 
 ## help: Show available commands
 help:
@@ -88,16 +88,18 @@ $(VENV_STAMP): scripts/requirements.txt
 		--require-hashes -r scripts/requirements.txt
 	@touch $@
 
-## verify: Run lint:check, then checks
+## verify: Run lint:check, readme:check, then checks
 # Recipes, not prerequisites: make 3.81 (macOS) doesn't unescape \: there.
 verify:
 	@$(MAKE) --no-print-directory lint:check
+	@$(MAKE) --no-print-directory readme:check
 	@$(MAKE) --no-print-directory checks
 
-## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:checks
+## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:readme, ci:checks
 ci:
 	@$(MAKE) --no-print-directory ci:kicad
 	@$(MAKE) --no-print-directory ci:lint
+	@$(MAKE) --no-print-directory ci:readme
 	@$(MAKE) --no-print-directory ci:checks
 
 ## ci:kicad: CI step: check kicad-cli is the pinned KiCad version
@@ -110,5 +112,9 @@ ci\:lint:
 
 ## ci:checks: CI step: run ERC and DRC on every board
 ci\:checks: checks
+
+## ci:readme: CI step: check every README is the docs link stub
+ci\:readme:
+	@$(MAKE) --no-print-directory readme:check
 
 include scripts/cd.mk
