@@ -69,7 +69,10 @@ lint\:check:
 	@echo "Scripts OK"
 
 ## verify: Run lint:check, then checks
-verify: lint\:check checks
+# Recipes, not prerequisites: make 3.81 (macOS) doesn't unescape \: there.
+verify:
+	@$(MAKE) --no-print-directory lint:check
+	@$(MAKE) --no-print-directory checks
 
 ## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:checks
 ci:
