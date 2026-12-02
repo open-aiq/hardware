@@ -27,6 +27,9 @@ Everything here is a normal KiCad 10 project, and the KiCad files are the source
 of truth. Open `pcb/<board>/<board>.kicad_pro` and edit the schematic and board
 as you would any other design.
 
+- **Run `make init` once.** It checks you have KiCad 10.0.8 (the version CI
+  uses) and Python, and tells you how to install them if not. On a Mac it
+  finds `kicad-cli` inside KiCad.app by itself.
 - **Libraries need no setup.** My own symbols and footprints live in
   [`lib/`](lib), and each project finds them through `${KIPRJMOD}`. A part I've
   adapted, like the lying-down capacitor footprints, is saved there under its
