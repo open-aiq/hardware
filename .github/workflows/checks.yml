@@ -1,4 +1,4 @@
-# Checks every PR with `make ci`, step by step (ci:lint, ci:checks); `make
+# Checks every PR with `make ci`, step by step (ci:kicad, ci:lint, ci:checks); `make
 # release` runs the same before it builds.
 name: Checks
 
@@ -18,6 +18,7 @@ jobs:
     # already checked, so skip it.
     if: github.head_ref != 'deploy'
     container:
+      # Keep in step with KICAD_VERSION in the Makefile; ci:kicad checks it.
       image: kicad/kicad:10.0.8
       # The image runs as the kicad user, which can't write to the checkout
       options: --user root
@@ -36,6 +37,8 @@ jobs:
           mkdir -p "$HOME/.config/kicad/10.0"
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
       - uses: actions/checkout@v4
+      - name: Check the KiCad version
+        run: make ci:kicad
       - name: Check the scripts
         run: make ci:lint
       - name: Run ERC and DRC on every board

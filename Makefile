@@ -4,7 +4,13 @@ BOARDS  := $(patsubst %/,%,$(sort $(dir $(wildcard pcb/*/*.kicad_pro))))
 BOARD   ?=
 TARGETS := $(if $(BOARD),pcb/$(BOARD),$(BOARDS))
 
-.PHONY: help export release checks lint\:check verify ci ci\:lint ci\:checks
+# KiCad version for local checks and CI. CI's container image
+# (.github/workflows/checks.yml) must match; ci:kicad fails there if not.
+KICAD_VERSION := 10.0.8
+# On a Mac, .envrc (direnv) puts KiCad.app's kicad-cli on PATH.
+KICAD_CLI     ?= kicad-cli
+
+.PHONY: help init export release kicad\:check checks lint\:check verify ci ci\:kicad ci\:lint ci\:checks
 
 ## help: Show available commands
 help:
@@ -24,6 +30,34 @@ release:
 	@RELEASE_VERSION="$(version)" RELEASE_INFO="$(info)" RELEASE_COMMIT="$(commit)" \
 		bash scripts/release.sh
 
+## init: Check KiCad and Python, the two things the checks and exports need
+init:
+	@$(MAKE) --no-print-directory kicad:check
+	@command -v python3 >/dev/null 2>&1 || { \
+		echo "error: python3 isn't installed. The export scripts need it."; \
+		echo "  mise (recommended): mise use -g python"; \
+		echo "  Homebrew:           brew install python"; \
+		exit 1; }
+	@echo "Python $$(python3 -c 'import platform; print(platform.python_version())'), ready."
+	@echo "Ready. Run make help to see what's next."
+
+## kicad:check: Check kicad-cli is the pinned KiCad version
+kicad\:check:
+	@have="$$($(KICAD_CLI) version 2>/dev/null)"; \
+	if [ "$$have" = "$(KICAD_VERSION)" ]; then echo "KiCad $$have, as pinned."; exit 0; fi; \
+	if [ -z "$$have" ]; then \
+		echo "error: KiCad $(KICAD_VERSION) is needed, but kicad-cli wasn't found."; \
+	else \
+		echo "error: KiCad $(KICAD_VERSION) is needed, but $(KICAD_CLI) is $$have."; \
+	fi; \
+	echo "Install it, then run make init again:"; \
+	echo "  Download $(KICAD_VERSION): https://www.kicad.org/download/"; \
+	echo "  Homebrew:            brew install --cask kicad   (installs the newest; check it's $(KICAD_VERSION))"; \
+	echo "On a Mac, run direnv allow here once: .envrc puts KiCad.app's kicad-cli on PATH."; \
+	echo "Installed somewhere else? Set KICAD_CLI to its kicad-cli."; \
+	echo "To move to a new KiCad, change KICAD_VERSION here and the image in .github/workflows/checks.yml."; \
+	exit 1
+
 ## checks: Run ERC and DRC (warnings count too) on every board, or on BOARD
 checks:
 	@for b in $(TARGETS); do scripts/checks.sh $$b || exit 1; done
@@ -37,10 +71,15 @@ lint\:check:
 ## verify: Run lint:check, then checks
 verify: lint\:check checks
 
-## ci: Run every CI step, as PRs into main and make release do: ci:lint, ci:checks
+## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:checks
 ci:
+	@$(MAKE) --no-print-directory ci:kicad
 	@$(MAKE) --no-print-directory ci:lint
 	@$(MAKE) --no-print-directory ci:checks
+
+## ci:kicad: CI step: check kicad-cli is the pinned KiCad version
+ci\:kicad:
+	@$(MAKE) --no-print-directory kicad:check
 
 ## ci:lint: CI step: check the scripts' syntax
 ci\:lint:
