@@ -23,16 +23,25 @@ PYMARKDOWN = os.path.join(os.path.dirname(sys.executable), "pymarkdown")
 
 
 def readmes():
-    """Every README git sees: tracked, or untracked and not ignored."""
-    out = subprocess.run(
+    """Every README git sees: tracked, or untracked and not ignored.
+
+    safe.directory is set for this one call because CI runs inside a
+    container as a different user than the checkout's owner, and git
+    refuses to read a repo it considers owned by someone else.
+    """
+    result = subprocess.run(
         [
-            "git", "-C", ROOT, "ls-files", "--cached", "--others",
-            "--exclude-standard", "--deduplicate", "--",
-            ":(icase)readme.md", ":(icase)**/readme.md",
+            "git", "-c", "safe.directory=" + ROOT, "-C", ROOT, "ls-files",
+            "--cached", "--others", "--exclude-standard", "--deduplicate",
+            "--", ":(icase)readme.md", ":(icase)**/readme.md",
         ],
-        check=True, capture_output=True, text=True,
-    ).stdout.split("\n")
-    return sorted(os.path.join(ROOT, path) for path in out if path)
+        check=False, capture_output=True, text=True,
+    )
+    if result.returncode != 0:
+        sys.exit("git ls-files failed: " + result.stderr.strip())
+    return sorted(
+        os.path.join(ROOT, path) for path in result.stdout.split("\n") if path
+    )
 
 
 def command(paths):
