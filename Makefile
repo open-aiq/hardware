@@ -9,8 +9,13 @@ TARGETS := $(if $(BOARD),pcb/$(BOARD),$(BOARDS))
 KICAD_VERSION := 10.0.8
 # On a Mac, .envrc (direnv) puts KiCad.app's kicad-cli on PATH.
 KICAD_CLI     ?= kicad-cli
+# The README check's own Python tools (git-ignored). The stamp names the
+# Python version, so a Python upgrade rebuilds the venv.
+VENV          := .venv
+PYTHON_VERSION := $(shell python3 -c 'import platform; print(platform.python_version())' 2>/dev/null)
+VENV_STAMP    := $(VENV)/.installed-$(PYTHON_VERSION)
 
-.PHONY: help init export release kicad\:check checks lint\:check verify ci ci\:kicad ci\:lint ci\:checks
+.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks
 
 ## help: Show available commands
 help:
@@ -67,6 +72,21 @@ lint\:check:
 	@for f in scripts/*.sh; do bash -n $$f || exit 1; done
 	@python3 -m py_compile scripts/*.py && rm -rf scripts/__pycache__
 	@echo "Scripts OK"
+
+## readme:check: Check every README is the docs link stub (rule: scripts/readme_stub.py)
+readme\:check: $(VENV_STAMP)
+	@$(VENV)/bin/python scripts/test_readme_stub.py
+	@$(VENV)/bin/python scripts/readme_check.py
+	@echo "READMEs OK"
+
+# pymarkdownlnt and its dependencies, each file hash checked against
+# scripts/requirements.txt.
+$(VENV_STAMP): scripts/requirements.txt
+	@rm -rf $(VENV)
+	@python3 -m venv $(VENV)
+	@$(VENV)/bin/pip install --quiet --disable-pip-version-check \
+		--require-hashes -r scripts/requirements.txt
+	@touch $@
 
 ## verify: Run lint:check, then checks
 # Recipes, not prerequisites: make 3.81 (macOS) doesn't unescape \: there.
