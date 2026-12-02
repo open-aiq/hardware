@@ -54,3 +54,35 @@ jobs:
           name: checks
           path: pcb/*/checks/
           if-no-files-found: ignore
+
+  # After a push to main passes, ask the docs site to re-check its code
+  # references (the files and symbols it links to) against main. The
+  # listener is the code-push handler in the docs repo's
+  # .github/workflows/refs.yml, which arrives with the docs PR. A missed
+  # ping never fails this run: the docs site's nightly build catches up.
+  notify-docs:
+    name: Ask docs to re-check code references
+    needs: checks
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: docs-app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+          # repository_dispatch needs contents: write, nothing more.
+          permission-contents: write
+      - name: Send code-push to open-aiq/docs
+        if: steps.docs-app.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.docs-app.outputs.token }}
+        run: |
+          jq -n --arg component hardware --arg sha "$GITHUB_SHA" \
+            '{event_type: "code-push", client_payload: {component: $component, sha: $sha}}' |
+            gh api "repos/$GITHUB_REPOSITORY_OWNER/docs/dispatches" --input -
