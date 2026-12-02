@@ -7,11 +7,8 @@ TARGETS := $(if $(BOARD),pcb/$(BOARD),$(BOARDS))
 # KiCad version for local checks and CI. CI's container image
 # (.github/workflows/checks.yml) must match; ci:kicad fails there if not.
 KICAD_VERSION := 10.0.8
-# kicad-cli on PATH, else the one inside KiCad.app on macOS. Exported, so
-# scripts/checks.sh and scripts/export.sh use the same one.
-KICAD_CLI     ?= $(firstword $(shell command -v kicad-cli 2>/dev/null) \
-                   $(wildcard /Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli))
-export KICAD_CLI
+# On a Mac, .envrc (direnv) puts KiCad.app's kicad-cli on PATH.
+KICAD_CLI     ?= kicad-cli
 
 .PHONY: help init export release kicad\:check checks lint\:check verify ci ci\:kicad ci\:lint ci\:checks
 
@@ -46,7 +43,7 @@ init:
 
 ## kicad:check: Check kicad-cli is the pinned KiCad version
 kicad\:check:
-	@have="$$( [ -n "$(KICAD_CLI)" ] && "$(KICAD_CLI)" version 2>/dev/null)"; \
+	@have="$$($(KICAD_CLI) version 2>/dev/null)"; \
 	if [ "$$have" = "$(KICAD_VERSION)" ]; then echo "KiCad $$have, as pinned."; exit 0; fi; \
 	if [ -z "$$have" ]; then \
 		echo "error: KiCad $(KICAD_VERSION) is needed, but kicad-cli wasn't found."; \
@@ -56,7 +53,8 @@ kicad\:check:
 	echo "Install it, then run make init again:"; \
 	echo "  Download $(KICAD_VERSION): https://www.kicad.org/download/"; \
 	echo "  Homebrew:            brew install --cask kicad   (installs the newest; check it's $(KICAD_VERSION))"; \
-	echo "If it's installed somewhere unusual, set KICAD_CLI to its kicad-cli."; \
+	echo "On a Mac, run direnv allow here once: .envrc puts KiCad.app's kicad-cli on PATH."; \
+	echo "Installed somewhere else? Set KICAD_CLI to its kicad-cli."; \
 	echo "To move to a new KiCad, change KICAD_VERSION here and the image in .github/workflows/checks.yml."; \
 	exit 1
 
