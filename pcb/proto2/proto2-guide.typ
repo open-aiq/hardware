@@ -26,6 +26,9 @@ are. Solder the lowest parts first, so the board rests flat on them
 when you turn it over. The silkscreen names every part, and the BOM and
 placement pages that follow list where each one sits.
 
+To check the fit before you order, print the bottom copper page at 100%
+("Actual size", not "Fit to page"): the outline measures 145.5 × 68 mm.
+
 = Solder, lowest first
 
 + *R1 and R2, 4.7 kΩ resistors* (under the OLED). Bend the legs close to the
@@ -63,4 +66,4 @@ The OLED goes in face-up and lies over its box. The SHT30 reads
 `SDA SCL GND VIN`. The PMS5003's 4-wire cable plugs into J1 so its pins read
 `TX RX VCC GND`, like the socket, and the sensor sits on its bed, vents to the top edge, held with
 four M2 screws from below or foam tape. Then work through _First power-up_ in
-the README.
+`proto2-rationale.pdf`.

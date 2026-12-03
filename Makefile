@@ -9,8 +9,13 @@ TARGETS := $(if $(BOARD),pcb/$(BOARD),$(BOARDS))
 KICAD_VERSION := 10.0.8
 # On a Mac, .envrc (direnv) puts KiCad.app's kicad-cli on PATH.
 KICAD_CLI     ?= kicad-cli
+# The README check's own Python tools (git-ignored). The stamp names the
+# Python version, so a Python upgrade rebuilds the venv.
+VENV          := .venv
+PYTHON_VERSION := $(shell python3 -c 'import platform; print(platform.python_version())' 2>/dev/null)
+VENV_STAMP    := $(VENV)/.installed-$(PYTHON_VERSION)
 
-.PHONY: help init export release kicad\:check checks lint\:check verify ci ci\:kicad ci\:lint ci\:checks
+.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks ci\:readme
 
 ## help: Show available commands
 help:
@@ -68,13 +73,33 @@ lint\:check:
 	@python3 -m py_compile scripts/*.py && rm -rf scripts/__pycache__
 	@echo "Scripts OK"
 
-## verify: Run lint:check, then checks
-verify: lint\:check checks
+## readme:check: Check every README is the docs link stub (rule: scripts/readme_stub.py)
+readme\:check: $(VENV_STAMP)
+	@$(VENV)/bin/python scripts/test_readme_stub.py
+	@$(VENV)/bin/python scripts/readme_check.py
+	@echo "READMEs OK"
 
-## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:checks
+# pymarkdownlnt and its dependencies, each file hash checked against
+# scripts/requirements.txt.
+$(VENV_STAMP): scripts/requirements.txt
+	@rm -rf $(VENV)
+	@python3 -m venv $(VENV)
+	@$(VENV)/bin/pip install --quiet --disable-pip-version-check \
+		--require-hashes -r scripts/requirements.txt
+	@touch $@
+
+## verify: Run lint:check, readme:check, then checks
+# Recipes, not prerequisites: make 3.81 (macOS) doesn't unescape \: there.
+verify:
+	@$(MAKE) --no-print-directory lint:check
+	@$(MAKE) --no-print-directory readme:check
+	@$(MAKE) --no-print-directory checks
+
+## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:readme, ci:checks
 ci:
 	@$(MAKE) --no-print-directory ci:kicad
 	@$(MAKE) --no-print-directory ci:lint
+	@$(MAKE) --no-print-directory ci:readme
 	@$(MAKE) --no-print-directory ci:checks
 
 ## ci:kicad: CI step: check kicad-cli is the pinned KiCad version
@@ -87,5 +112,9 @@ ci\:lint:
 
 ## ci:checks: CI step: run ERC and DRC on every board
 ci\:checks: checks
+
+## ci:readme: CI step: check every README is the docs link stub
+ci\:readme:
+	@$(MAKE) --no-print-directory readme:check
 
 include scripts/cd.mk
