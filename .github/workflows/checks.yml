@@ -38,7 +38,7 @@ jobs:
         run: |
           mkdir -p "$HOME/.config/kicad/10.0"
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the KiCad version
         run: make ci:kicad
       - name: Check the scripts
@@ -49,7 +49,7 @@ jobs:
         run: make ci:checks
       - name: Keep the reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checks
           path: pcb/*/checks/
@@ -69,7 +69,7 @@ jobs:
     steps:
       - id: docs-app
         continue-on-error: true
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_KEY }}
