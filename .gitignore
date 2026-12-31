@@ -23,3 +23,6 @@ dist/
 
 # Python bytecode (scripts/*.py)
 __pycache__/
+
+# The README check's Python tools (make readme:check)
+.venv/

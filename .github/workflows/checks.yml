@@ -1,11 +1,14 @@
-# Checks every PR with `make ci`, step by step (ci:kicad, ci:lint, ci:checks); `make
-# release` runs the same before it builds.
+# Checks every PR with `make ci`, step by step (ci:kicad, ci:lint, ci:readme,
+# ci:workflows, ci:checks); `make release` runs the same before it builds.
+# The merge queue runs it again on main plus the PR, and only merges if that
+# passes, so a push to main runs no checks; it only pings the docs site.
 name: Checks
 
 on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -14,9 +17,10 @@ jobs:
   checks:
     name: ERC and DRC
     runs-on: ubuntu-latest
+    # Skipped on a push to main: the merge queue already checked that commit.
     # A PR from deploy is the back-merge after a release; that code was
-    # already checked, so skip it.
-    if: github.head_ref != 'deploy'
+    # already checked too.
+    if: github.event_name != 'push' && github.head_ref != 'deploy'
     container:
       # Keep in step with KICAD_VERSION in the Makefile; ci:kicad checks it.
       image: kicad/kicad:10.0.8
@@ -25,28 +29,65 @@ jobs:
     env:
       HOME: /root
     steps:
-      - name: Install make and Python
+      - name: Install make, git and Python
+        # Always installed, never guessed: python3-venv lets make ci:readme
+        # build its private .venv, and git (installed before checkout, so the
+        # checkout is a real repo) lets it list every README.
         run: |
-          if ! command -v make || ! command -v python3; then
-            apt-get update && apt-get install -y --no-install-recommends make python3
-          fi
+          apt-get update
+          apt-get install -y --no-install-recommends make git python3 python3-venv
       - name: Point KiCad at its stock libraries
         # A fresh config has no global library tables, so every stock symbol
         # and footprint would be flagged as missing
         run: |
           mkdir -p "$HOME/.config/kicad/10.0"
           cp /usr/share/kicad/template/sym-lib-table /usr/share/kicad/template/fp-lib-table "$HOME/.config/kicad/10.0/"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check the KiCad version
         run: make ci:kicad
       - name: Check the scripts
         run: make ci:lint
+      - name: Check the READMEs are docs link stubs
+        run: make ci:readme
+      - name: Check workflows build their JSON with jq
+        run: make ci:workflows
       - name: Run ERC and DRC on every board
         run: make ci:checks
       - name: Keep the reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checks
           path: pcb/*/checks/
           if-no-files-found: ignore
+
+  # After each merge into main, ask the docs site to re-check its code
+  # references (the files and symbols it links to) against main. The
+  # listener is the code-push handler in the docs repo's
+  # .github/workflows/refs.yml, which arrives with the docs PR. A missed
+  # ping never fails this run: the docs site's nightly build catches up.
+  notify-docs:
+    name: Ask docs to re-check code references
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: docs-app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+          # repository_dispatch needs contents: write, nothing more.
+          permission-contents: write
+      - name: Send code-push to open-aiq/docs
+        if: steps.docs-app.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.docs-app.outputs.token }}
+        run: |
+          jq -n --arg component hardware --arg sha "$GITHUB_SHA" \
+            '{event_type: "code-push", client_payload: {component: $component, sha: $sha}}' |
+            gh api "repos/$GITHUB_REPOSITORY_OWNER/docs/dispatches" --input -

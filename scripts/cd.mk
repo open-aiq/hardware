@@ -1,7 +1,7 @@
 # Continuous delivery: the make targets around scripts/cd.sh, included by the
-# Makefile. `make release` cuts release/vX.Y.Z; release.yml and deploy.yml
-# run these to ship it. Shared by the backend, frontend, app, device and
-# hardware repositories; keep the copies identical.
+# Makefile. `make release` cuts release/vX.Y.Z; release-pr.yml, release.yml
+# and deploy.yml run these to ship it. Shared by the backend, frontend, app,
+# device and hardware repositories; keep the copies identical.
 
 .PHONY: cd cd\:pr cd\:preview cd\:guard cd\:publish cd\:deploy cd\:docs cd\:cleanup cd\:backmerge cd\:discard
 
@@ -25,7 +25,7 @@ cd\:guard:
 cd\:publish:
 	@bash scripts/cd.sh publish
 
-## cd:deploy: Deploy a published release; an older tag rolls back — make cd:deploy tag=vX.Y.Z
+## cd:deploy: Deploy a published release tag — make cd:deploy tag=vX.Y.Z
 cd\:deploy:
 	@bash scripts/cd.sh deploy "$(tag)"
 
