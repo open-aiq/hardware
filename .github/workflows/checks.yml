@@ -1,11 +1,14 @@
 # Checks every PR with `make ci`, step by step (ci:kicad, ci:lint, ci:readme,
-# ci:checks); `make release` runs the same before it builds.
+# ci:workflows, ci:checks); `make release` runs the same before it builds.
+# The merge queue runs it again on main plus the PR, and only merges if that
+# passes, so a push to main runs no checks; it only pings the docs site.
 name: Checks
 
 on:
   push:
     branches: [main]
   pull_request:
+  merge_group:
 
 permissions:
   contents: read
@@ -14,9 +17,10 @@ jobs:
   checks:
     name: ERC and DRC
     runs-on: ubuntu-latest
+    # Skipped on a push to main: the merge queue already checked that commit.
     # A PR from deploy is the back-merge after a release; that code was
-    # already checked, so skip it.
-    if: github.head_ref != 'deploy'
+    # already checked too.
+    if: github.event_name != 'push' && github.head_ref != 'deploy'
     container:
       # Keep in step with KICAD_VERSION in the Makefile; ci:kicad checks it.
       image: kicad/kicad:10.0.8
@@ -45,6 +49,8 @@ jobs:
         run: make ci:lint
       - name: Check the READMEs are docs link stubs
         run: make ci:readme
+      - name: Check workflows build their JSON with jq
+        run: make ci:workflows
       - name: Run ERC and DRC on every board
         run: make ci:checks
       - name: Keep the reports
@@ -55,14 +61,13 @@ jobs:
           path: pcb/*/checks/
           if-no-files-found: ignore
 
-  # After a push to main passes, ask the docs site to re-check its code
+  # After each merge into main, ask the docs site to re-check its code
   # references (the files and symbols it links to) against main. The
   # listener is the code-push handler in the docs repo's
   # .github/workflows/refs.yml, which arrives with the docs PR. A missed
   # ping never fails this run: the docs site's nightly build catches up.
   notify-docs:
     name: Ask docs to re-check code references
-    needs: checks
     if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
