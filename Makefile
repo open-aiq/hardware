@@ -15,7 +15,7 @@ VENV          := .venv
 PYTHON_VERSION := $(shell python3 -c 'import platform; print(platform.python_version())' 2>/dev/null)
 VENV_STAMP    := $(VENV)/.installed-$(PYTHON_VERSION)
 
-.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks ci\:readme
+.PHONY: help init export release kicad\:check checks lint\:check readme\:check verify ci ci\:kicad ci\:lint ci\:checks ci\:readme ci\:workflows
 
 ## help: Show available commands
 help:
@@ -95,11 +95,12 @@ verify:
 	@$(MAKE) --no-print-directory readme:check
 	@$(MAKE) --no-print-directory checks
 
-## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:readme, ci:checks
+## ci: Run every CI step, as PRs into main and make release do: ci:kicad, ci:lint, ci:readme, ci:workflows, ci:checks
 ci:
 	@$(MAKE) --no-print-directory ci:kicad
 	@$(MAKE) --no-print-directory ci:lint
 	@$(MAKE) --no-print-directory ci:readme
+	@$(MAKE) --no-print-directory ci:workflows
 	@$(MAKE) --no-print-directory ci:checks
 
 ## ci:kicad: CI step: check kicad-cli is the pinned KiCad version
@@ -112,6 +113,10 @@ ci\:lint:
 
 ## ci:checks: CI step: run ERC and DRC on every board
 ci\:checks: checks
+
+## ci:workflows: CI step: check workflows build their JSON with jq
+ci\:workflows:
+	@bash scripts/check-workflow-json.sh
 
 ## ci:readme: CI step: check every README is the docs link stub
 ci\:readme:
